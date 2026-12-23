@@ -41,7 +41,8 @@ Die App ist dann in deinem Tailnet unter `https://tracker.<dein-tailnet>.ts.net`
 
 ### Aufs Handy
 
-- **Android:** die HTTPS-Adresse in Chrome öffnen, im Menü **App installieren**. Danach unter **Einstellungen** *Nachricht auf diesem Gerät* einschalten und eine Testnachricht senden.
+- **Android:** die HTTPS-Adresse in Chrome öffnen, im Menü **App installieren**. Danach in der App die Erinnerung einschalten (auf der Startseite oder unter **Einstellungen**) und eine Testnachricht senden. Das gilt pro Browser und Gerät.
+- **Brave** blockiert Nachrichten ab Werk. In den Brave-Einstellungen unter Datenschutz die Google-Dienste für Push-Nachrichten erlauben und Brave neu starten.
 - **iPhone:** in Safari **Teilen → Zum Home-Bildschirm**, die App von dort öffnen und dann die Nachrichten einschalten.
 
 Wer lieber die App [ntfy](https://ntfy.sh) nutzt, trägt in den Einstellungen ein Thema ein. Das geht auch ohne HTTPS.

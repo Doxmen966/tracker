@@ -4,7 +4,7 @@ import { compress } from 'hono/compress';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { secureHeaders } from 'hono/secure-headers';
 import { addDays, isDay, logicalDay } from '../shared/dates.ts';
-import type { AppData, AreaInput, FieldInput, FieldType, Settings } from '../shared/types.ts';
+import type { AppData, AreaInput, FieldInput, FieldType, ReminderLog, Settings } from '../shared/types.ts';
 import { FIELD_TYPES, InvalidInput, checkConfig, checkGoals, checkOptions, isTime } from '../shared/values.ts';
 import { Auth, SESSION_SECONDS } from './auth.ts';
 import type { Db } from './db.ts';
@@ -167,6 +167,8 @@ export function createApp(db: Db, notifier: Notifier, envPassword?: string) {
       entries: db.entries(),
       settings: db.settings(),
       vapidPublicKey: notifier.publicKey,
+      devices: db.subscriptions().length,
+      reminderLog: db.get<ReminderLog>('reminderLog') ?? null,
       serverTime: now.toTimeString().slice(0, 5),
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       passwordFromEnv: !!auth.envPassword,

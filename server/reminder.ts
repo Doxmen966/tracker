@@ -1,6 +1,6 @@
 import webpush from './webpush.ts';
 import { logicalDay, type Day } from '../shared/dates.ts';
-import type { Settings } from '../shared/types.ts';
+import type { ReminderLog, Settings } from '../shared/types.ts';
 import type { Db } from './db.ts';
 
 export interface Message {
@@ -10,6 +10,8 @@ export interface Message {
 
 /** Nach einem Neustart wird eine verpasste Erinnerung noch so lange nachgeholt. */
 const CATCH_UP_MINUTES = 180;
+/** Kam die Erinnerung nirgends an, folgt der nächste Versuch nach dieser Pause. */
+const RETRY_MS = 5 * 60_000;
 
 /** Liefert den Tag, an den jetzt erinnert werden soll, oder null. */
 export function reminderDue(now: Date, s: Settings, lastSent: Day | undefined, filled: (day: Day) => boolean): Day | null {
@@ -26,6 +28,8 @@ export function reminderDue(now: Date, s: Settings, lastSent: Day | undefined, f
 
 export class Notifier {
   private db: Db;
+  private busy = false;
+  private retryAt = 0;
 
   constructor(db: Db) {
     this.db = db;
@@ -75,10 +79,21 @@ export class Notifier {
 
   async tick(now = new Date()) {
     const day = reminderDue(now, this.db.settings(), this.db.get('lastReminder'), (d) => (this.db.entry(d)?.mood ?? null) !== null);
-    if (!day) return;
-    // Vor dem Senden merken: lieber eine Erinnerung zu wenig als alle 20 Sekunden eine.
-    this.db.set('lastReminder', day);
-    await this.send({ title: 'Tracker', body: 'Wie war dein Tag? Nimm dir kurz Zeit für deinen Eintrag.' });
+    if (!day || this.busy || now.getTime() < this.retryAt) return;
+    // Ohne Empfänger bleibt der Tag offen: Wer Nachrichten später am Abend einschaltet, wird noch erinnert.
+    if (!this.db.subscriptions().length && !this.db.settings().ntfyUrl) return;
+    this.busy = true;
+    try {
+      const { sent, errors } = await this.send({
+        title: 'Tracker',
+        body: 'Wie war dein Tag? Nimm dir kurz Zeit für deinen Eintrag.',
+      });
+      this.db.set('reminderLog', { at: now.toISOString(), sent, errors } satisfies ReminderLog);
+      if (sent) this.db.set('lastReminder', day);
+      else this.retryAt = now.getTime() + RETRY_MS;
+    } finally {
+      this.busy = false;
+    }
   }
 
   start() {

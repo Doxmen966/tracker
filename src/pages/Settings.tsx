@@ -8,10 +8,11 @@ import { clearOutbox, useStore } from '../store.tsx';
 import { OptionsEditor } from './Areas.tsx';
 
 function Reminder() {
-  const { data, act, toast } = useStore();
+  const { data, act, toast, reload } = useStore();
   const { settings } = data;
   const [subscribed, setSubscribed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const [ntfy, setNtfy] = useState(settings.ntfyUrl);
   const [time, setTime] = useState(settings.reminderTime);
   const support = pushSupport();
@@ -20,21 +21,25 @@ function Reminder() {
   const save = (patch: Partial<Settings>, done?: string) => act(() => api('PATCH', '/settings', patch), done);
   const togglePush = async (on: boolean) => {
     setBusy(true);
+    setError('');
     try {
       if (on) await enablePush(data.vapidPublicKey);
       else await disablePush();
       setSubscribed(on);
+      await reload();
     } catch (e) {
-      toast((e as Error).message);
+      setError((e as Error).message);
     }
     setBusy(false);
   };
   const test = async () => {
     setBusy(true);
+    setError('');
     try {
       const r = await api<{ sent: number; errors: string[] }>('POST', '/push/test', {});
-      if (r.errors.length) toast(`Nicht zugestellt: ${r.errors.join(', ')}`);
-      else toast(r.sent ? 'Testnachricht ist unterwegs' : 'Noch kein Gerät und kein ntfy-Thema eingerichtet');
+      if (r.errors.length) setError(`Nicht alles kam durch: ${r.errors.join(', ')}`);
+      if (r.sent) toast(r.sent === 1 ? 'Testnachricht ist unterwegs' : `Testnachricht an ${r.sent} Empfänger ist unterwegs`);
+      else if (!r.errors.length) setError('Es ist noch kein Gerät angemeldet. Schalte zuerst „Nachricht auf diesem Gerät“ ein.');
     } catch (e) {
       toast((e as Error).message);
     }
@@ -57,7 +62,7 @@ function Reminder() {
         )}
       </Labeled>
       {support === 'ok' ? (
-        <Toggle label="Nachricht auf diesem Gerät" on={subscribed} onChange={(on) => !busy && void togglePush(on)} />
+        <Toggle label="Nachricht auf diesem Gerät" hint="In jedem Browser und auf jedem Gerät einmal einschalten" on={subscribed} onChange={(on) => !busy && void togglePush(on)} />
       ) : (
         <p className="note">
           {support === 'insecure'
@@ -81,6 +86,14 @@ function Reminder() {
       <button type="button" className="btn" disabled={busy} onClick={() => void test()}>
         Testnachricht senden
       </button>
+      {error && <p className="error" role="alert">{error}</p>}
+      <p className="note">
+        {data.devices === 0 ? 'Noch kein Gerät angemeldet.' : data.devices === 1 ? '1 Gerät angemeldet.' : `${data.devices} Geräte angemeldet.`}{' '}
+        {data.reminderLog &&
+          `Letzte Erinnerung: ${new Date(data.reminderLog.at).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}, ${
+            data.reminderLog.sent ? 'verschickt' : `fehlgeschlagen (${data.reminderLog.errors.join(', ')})`
+          }.`}
+      </p>
     </section>
   );
 }
