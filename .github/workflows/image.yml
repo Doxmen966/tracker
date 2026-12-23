@@ -44,14 +44,25 @@ jobs:
         with:
           context: .
           platforms: linux/amd64
-          push: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+          # Unraid fragt die Registry nur nach Docker-Manifesten. Ein einzelnes OCI-Manifest findet es nicht
+          # und zeigt dann bei Updates "not available" an.
+          outputs: type=image,oci-mediatypes=false,push=${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
           tags: |
             ghcr.io/doxmen966/tracker:latest
             ghcr.io/doxmen966/tracker:sha-${{ github.sha }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
-          # Einfaches Manifest, damit die Update-Prüfung von Unraid den Stand eindeutig vergleichen kann
+          # Nachweise würden das Image wieder in einen OCI-Index verpacken
           provenance: false
+          sbom: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Prüfen, ob die Update-Suche von Unraid das Image findet
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          token=$(curl -fsS -u "${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}" \
+            'https://ghcr.io/token?service=ghcr.io&scope=repository:doxmen966/tracker:pull' | jq -r .token)
+          curl -fsSI -H "Authorization: Bearer $token" \
+            -H 'Accept: application/vnd.docker.distribution.manifest.list.v2+json,application/vnd.docker.distribution.manifest.v2+json' \
+            https://ghcr.io/v2/doxmen966/tracker/manifests/latest | grep -i docker-content-digest
