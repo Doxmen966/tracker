@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>tracker</Name>
+  <Repository>ghcr.io/doxmen966/tracker:latest</Repository>
+  <Registry>https://github.com/Doxmen966/tracker/pkgs/container/tracker</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/Doxmen966/tracker/issues</Support>
+  <Project>https://github.com/Doxmen966/tracker</Project>
+  <Overview>Persönlicher Tages-Tracker: abends Stimmung, Schlaf, Arbeit, Sport und eigene Felder eintragen, mit Zielen, täglicher Erinnerung und Auswertungen. Alle Daten bleiben auf dem Server.</Overview>
+  <Category>Productivity:</Category>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/Doxmen966/tracker/main/unraid/tracker.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/Doxmen966/tracker/main/public/icon-192.png</Icon>
+  <Config Name="Port" Target="8080" Default="8585" Mode="tcp" Description="Port für die Weboberfläche im Heimnetz" Type="Port" Display="always" Required="true" Mask="false">8585</Config>
+  <Config Name="Daten" Target="/data" Default="/mnt/user/appdata/tracker" Mode="rw" Description="Hier liegt die Datenbank. Diesen Ordner sichern." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/tracker</Config>
+  <Config Name="Passwort" Target="APP_PASSWORD" Default="" Mode="" Description="Optional. Leer lassen, um das Passwort beim ersten Öffnen festzulegen. Ein Wert hier hat Vorrang und hilft, wenn du das Passwort vergessen hast." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="Benutzer, dem die Daten gehören" Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Gruppe, der die Daten gehören" Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+</Container>

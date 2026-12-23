@@ -1,0 +1,13 @@
+# Für Server ohne Unraid. Auf Unraid die Vorlage aus unraid/tracker.xml nehmen, siehe README.
+services:
+  tracker:
+    image: ghcr.io/doxmen966/tracker:latest
+    container_name: tracker
+    restart: unless-stopped
+    ports:
+      - '8585:8080'
+    environment:
+      TZ: Europe/Berlin
+      # APP_PASSWORD: optional, sonst legst du das Passwort beim ersten Öffnen fest
+    volumes:
+      - ./data:/data
