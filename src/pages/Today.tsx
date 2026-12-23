@@ -1,11 +1,12 @@
 import { CalendarDays, ChevronLeft, ChevronRight, CloudOff } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { WEEKDAYS, addDays, dayRange, formatDay, isDay, spanStart, weekday, type Day } from '../../shared/dates.ts';
 import { describeGoal, describeProgress, entryStreak, evaluateGoal } from '../../shared/goals.ts';
 import type { Field, Value } from '../../shared/types.ts';
 import { AutoTextarea, FieldControl, isInline } from '../components/FieldInput.tsx';
 import { MOOD_COLORS, MoodPicker, moodColor } from '../components/Mood.tsx';
 import { AreaIcon, Chip, Empty, Tick } from '../components/ui.tsx';
+import { enablePush, pushSupport, refreshSubscription } from '../push.ts';
 import { go } from '../router.ts';
 import { emptyEntry, useStore } from '../store.tsx';
 
@@ -29,6 +30,52 @@ function SaveHint() {
         </>
       )}
     </span>
+  );
+}
+
+const HINT_KEY = 'tracker-push-hint';
+
+/** Bietet die Erinnerung an, solange dieses Gerät noch nicht angemeldet ist. */
+function PushHint() {
+  const { data, reload, toast } = useStore();
+  const [show, setShow] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (pushSupport() !== 'ok') return;
+    void refreshSubscription()
+      .then((known) => setShow(!known && !localStorage.getItem(HINT_KEY)))
+      .catch(() => {});
+  }, []);
+  if (!show || !data.settings.reminderEnabled) return null;
+
+  const enable = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await enablePush(data.vapidPublicKey);
+      await reload();
+      setShow(false);
+      toast(`Du wirst um ${data.settings.reminderTime} Uhr erinnert`);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setBusy(false);
+  };
+  const dismiss = () => {
+    localStorage.setItem(HINT_KEY, 'aus');
+    setShow(false);
+  };
+  return (
+    <section className="card push-hint">
+      <h2>Abends erinnern lassen?</h2>
+      <p>Um {data.settings.reminderTime} Uhr bekommst du auf diesem Gerät eine Nachricht, falls der Tag noch leer ist.</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      <div className="actions">
+        <button type="button" className="btn primary" disabled={busy} onClick={() => void enable()}>Einschalten</button>
+        <button type="button" className="btn ghost" onClick={dismiss}>Nicht hier</button>
+      </div>
+    </section>
   );
 }
 
@@ -124,6 +171,7 @@ export function TodayPage({ day: param }: { day?: string }) {
         <SaveHint />
       </header>
       <WeekStrip day={day} />
+      {day === today && <PushHint />}
 
       <section className="mood-block">
         <h2>{day === today ? 'Wie war dein Tag?' : 'Wie war der Tag?'}</h2>

@@ -101,7 +101,17 @@ export interface Settings {
   feelings: Option[];
 }
 
+/** Ergebnis der letzten abendlichen Erinnerung */
+export interface ReminderLog {
+  at: string;
+  sent: number;
+  errors: string[];
+}
+
 export interface AppData {
+  /** Zahl der Geräte, die Nachrichten bekommen */
+  devices: number;
+  reminderLog: ReminderLog | null;
   areas: Area[];
   fields: Field[];
   entries: Entry[];

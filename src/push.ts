@@ -29,9 +29,27 @@ export async function enablePush(vapidPublicKey: string) {
   } catch {
     // Alte Anmeldung mit anderem Schlüssel, z. B. nach neu angelegter Datenbank
     await (await reg.pushManager.getSubscription())?.unsubscribe();
-    sub = await reg.pushManager.subscribe(options);
+    try {
+      sub = await reg.pushManager.subscribe(options);
+    } catch (e) {
+      throw new Error(
+        isBrave()
+          ? 'Brave blockiert den Nachrichtendienst. Suche in den Brave-Einstellungen unter Datenschutz nach „Google-Dienste für Push-Nachrichten verwenden“, schalte das ein und starte Brave neu.'
+          : `Der Nachrichtendienst des Browsers hat abgelehnt (${(e as Error).name}). Prüfe, ob das Gerät Internet hat, und versuche es noch einmal.`,
+      );
+    }
   }
   await api('POST', '/push', sub.toJSON());
+}
+
+const isBrave = () => 'brave' in navigator;
+
+/** Meldet das Gerät erneut an, falls der Server es nicht mehr kennt oder der Browser die Adresse geändert hat. */
+export async function refreshSubscription(): Promise<boolean> {
+  const sub = await currentSubscription();
+  if (!sub) return false;
+  await api('POST', '/push', sub.toJSON());
+  return true;
 }
 
 export async function disablePush() {

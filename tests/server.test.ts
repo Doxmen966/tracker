@@ -108,3 +108,27 @@ test('Erinnerung: pünktlich, nur einmal, nicht wenn schon ausgefüllt', () => {
   assert.equal(reminderDue(at(0, 31, 24), { ...s, reminderTime: '00:30' }, undefined, empty), '2026-12-23');
   assert.equal(reminderDue(at(23, 0), { ...s, reminderTime: '00:30' }, undefined, empty), null);
 });
+
+test('Erinnerung bleibt offen, bis sie irgendwo angekommen ist', async () => {
+  const db = new Db(':memory:');
+  const n = new Notifier(db);
+  let sent = 0;
+  let calls = 0;
+  n.send = async () => {
+    calls++;
+    return { sent, errors: sent ? [] : ['Push: 500'] };
+  };
+  const at = (m: number) => new Date(2026, 11, 23, 21, m);
+  await n.tick(at(31));
+  assert.equal(calls, 0); // noch kein Gerät
+  db.addSubscription({ endpoint: 'https://example.org/x' });
+  await n.tick(at(32));
+  await n.tick(at(33)); // Pause nach dem Fehlversuch
+  assert.equal(calls, 1);
+  assert.equal(db.get<{ sent: number }>('reminderLog')?.sent, 0);
+  sent = 1;
+  await n.tick(at(38));
+  await n.tick(at(45));
+  assert.equal(calls, 2);
+  assert.equal(db.get('lastReminder'), '2026-12-23');
+});

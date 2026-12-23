@@ -217,6 +217,11 @@ details[open] > summary { margin-bottom: 10px; }
 .week-day[aria-current] { background: rgb(255 255 255 / 0.09); }
 .week-day[aria-current] small { color: var(--ink); font-weight: 600; }
 
+
+.push-hint { margin-bottom: 24px; }
+.push-hint p { color: var(--ink-2); font-size: 15px; margin-top: 4px; }
+.push-hint p.error { color: var(--bad); }
+
 .mood-block { margin-bottom: 28px; }
 .mood-block h2 { font-size: 24px; margin-bottom: 16px; }
 .mood-picker { display: flex; justify-content: space-between; margin: 0 -4px 20px; }
